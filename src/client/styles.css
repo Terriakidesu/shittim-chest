@@ -353,7 +353,7 @@ a { color: var(--cyan); }
 .sim-top-note { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 9px 12px; padding-bottom: 4px; color: var(--muted); font-size: 12px; }
 .sim-top-note > span { flex-basis: 100%; text-align: right; }
 .sim-alert { margin: 14px 0; padding: 12px 14px; border-left: 3px solid var(--pink); background: var(--pink-soft); color: var(--pink); font-size: 13px; }
-.route-loading, .sim-loading { padding: 60px 20px; color: var(--muted); text-align: center; }
+.sim-loading { padding: 60px 20px; color: var(--muted); text-align: center; }
 .sim-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 20px; }
 .sim-sidebar, .panel-like { border: 1px solid var(--line); background: var(--surface); }
 .sim-sidebar { min-width: 0; position: sticky; top: 16px; }
