@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Only the static HTML entries are listed, and only because GitHub Pages serves
-  an extensionless URL from the matching .html file. The four route documents
+  an extensionless URL from the matching .html file. The three route documents
   are flat siblings of index.html, so /calendar and /calendar.html are the same
   resource; list each one once.
 
-  Keep the origin in step with index.html and the three route documents.
+  Keep the origin in step with index.html and the route documents.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
