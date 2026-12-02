@@ -5,9 +5,10 @@ import { readSelection, saveSelection } from "./simulatorSelection";
 import { IconClose, IconRotate, IconSound, IconStar, Stars } from "./components/icons";
 import { query } from "./route";
 import { REQUEST_REVEAL_PEAK_MS, useRecruitmentAudio, type RecruitmentPlayback, type RecruitmentSound } from "./recruitmentAudio";
-import { CARD_FLIP_MS, CARD_SPREAD_MS, DISPATCH_DEPARTURE_MS, RESULTS_SETTLE_MS, cardImpactMs, portraitEntranceMs } from "./recruitmentTiming";
+import { CARD_FLIP_MS, CARD_SPREAD_MS, DISPATCH_DEPARTURE_MS, GACHA_MASCOT_SCENE_MS, RESULTS_SETTLE_MS, cardImpactMs, portraitEntranceMs } from "./recruitmentTiming";
 import { bannerNames, getLanguage, localeFor, studentName, t, translateModelString, useLanguage } from "./i18n";
 import { StudentIntroduction } from "./components/StudentIntroduction";
+import { RecruitmentOpening } from "./components/RecruitmentOpening";
 import { ThemeSwitch } from "./components/ThemeSwitch";
 import { FullscreenButton } from "./components/Fullscreen";
 import { SiteNav } from "./components/SiteNav";
@@ -42,7 +43,6 @@ type Phase = "idle" | "arriving" | "signing" | "fakeout" | "dispatching" | "enve
 type FakeoutPreview = "blue" | "gold";
 const SIMULATOR_STORAGE_VERSION = 4;
 const FAKEOUT_CHANCE = 0.1;
-const FAKEOUT_REVEAL_DELAY_MS = 160;
 const FAKEOUT_REVEAL_MS = 950;
 const PORTRAIT_TOUCH_QUERY = "(orientation: portrait) and (hover: none) and (pointer: coarse)";
 
@@ -83,7 +83,6 @@ export function Simulator() {
   const cueTimeline = useRef({ scene: "", elapsed: 0, played: new Set<string>() });
   const arrivalPlayback = useRef<RecruitmentPlayback | undefined>(undefined);
   const arrivalElapsed = useRef(0);
-  const [arrivalPeakMs, setArrivalPeakMs] = useState(REQUEST_REVEAL_PEAK_MS);
 
   useEffect(() => {
     const scene = `${phase}:${revealIndex}`;
@@ -92,7 +91,6 @@ export function Simulator() {
     if (phase === "idle") stopSound();
     else if (phase === "arriving") {
       arrivalPlayback.current = playSound("UI_Gacha_Normal_02b");
-      setArrivalPeakMs(arrivalPlayback.current?.peakMs ?? REQUEST_REVEAL_PEAK_MS);
     }
   }, [phase, revealIndex, results, playSound, stopSound]);
 
@@ -100,6 +98,7 @@ export function Simulator() {
     if (phase !== "arriving" || portraitBlocked) return;
     let lastTick = performance.now();
     let frame = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tick = (now: number) => {
       const playback = arrivalPlayback.current;
       const audioElapsed = playback?.elapsedMs();
@@ -107,7 +106,9 @@ export function Simulator() {
       // latency. Muting/missing audio falls back to the same visual timeline.
       arrivalElapsed.current = audioElapsed != null ? audioElapsed : arrivalElapsed.current + now - lastTick;
       lastTick = now;
-      if (arrivalElapsed.current >= (playback?.peakMs ?? REQUEST_REVEAL_PEAK_MS)) setPhase("signing");
+      const audioPeak = playback?.peakMs ?? REQUEST_REVEAL_PEAK_MS;
+      const sceneDuration = reducedMotion ? 0 : Math.max(audioPeak, GACHA_MASCOT_SCENE_MS);
+      if (arrivalElapsed.current >= sceneDuration) setPhase("signing");
       else frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
@@ -337,7 +338,6 @@ export function Simulator() {
       setError(null);
       arrivalElapsed.current = 0;
       arrivalPlayback.current = undefined;
-      setArrivalPeakMs(REQUEST_REVEAL_PEAK_MS);
       setPhase("arriving");
     } catch (e) {
       setError(String(e));
@@ -429,6 +429,7 @@ export function Simulator() {
   const fakeoutStageClass = fakeoutPreview && (phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching")
     ? `fakeout-preview-${fakeoutPreview}${phase === "fakeout" ? " fakeout-revealing" : phase === "dispatching" ? " fakeout-revealed" : ""}`
     : "";
+  const dispatchCard = stageRarity === 3 ? "Gacha-Purple.webp" : stageRarity === 2 ? "Gacha-Gold.webp" : "Gacha-Blue.webp";
 
   return (
     <div className="sim-app" onPointerDownCapture={unlockSound} onKeyDownCapture={unlockSound}>
@@ -500,15 +501,14 @@ export function Simulator() {
 
             {phase !== "idle" && <dialog ref={cinematicRef} className={`sim-stage panel-like phase-${phase} preview-rarity-${stageRarity} ${fakeoutStageClass}`} aria-label={t("sim.stageAria")} onCancel={(event) => { event.preventDefault(); if (portraitBlocked) return; if (busy) skipAnimation(); else confirmResults(); }}>
               <LandscapeGuard />
-              {phase !== "results" && phase !== "envelopes" && <RecruitmentAtmosphere key={phase === "fakeout" ? "fakeout-reveal" : "atmosphere"} arriving={phase === "arriving"} submitted={phase === "dispatching"} />}
               <div className="sim-cinematic-title"><GameIcon name="schale" /><span>{phase === "results" ? t("sim.stage.results") : t("sim.title")}</span></div>
               <div className="sim-stage-controls">
                 {busy && <button className="sim-skip" disabled={portraitBlocked || (phase === "envelopes" && results[revealIndex - 1]?.rarity === 3 && !results[revealIndex - 1]?.duplicate && !revealReady)} onClick={skipAnimation}>{t("sim.skip")}</button>}
                 <button className="sim-sound-toggle sim-secondary" aria-label={muted ? t("sim.soundOn") : t("sim.soundOff")} title={muted ? t("sim.soundOn") : t("sim.soundOff")} aria-pressed={!muted} onClick={toggleSound}><IconSound muted={muted} /></button>
                 <FullscreenButton className="sim-sound-toggle sim-secondary" landscape />
               </div>
-              {(phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching") && <RecruitmentContract results={results} fakeout={fakeoutPreview} arrivalPeakMs={arrivalPeakMs} arriving={phase === "arriving"} revealing={phase === "fakeout"} submitted={phase === "dispatching"} paused={portraitBlocked} onOpen={() => setPhase(fakeoutPreview ? "fakeout" : "dispatching")} />}
-              {phase === "dispatching" && <div className="sim-dispatch" role="status"><div className="dispatch-orbit" aria-hidden="true" /><div className="dispatch-envelope"><div className="dispatch-application" aria-hidden="true"><GameIcon name="schale" /></div>{recruitmentSource === "ticket" && <GameIcon name="recruitment-10" className="dispatch-ticket" />}</div><strong>{t("sim.dispatch.heading")}</strong><small>{t("sim.dispatch.sub")}</small></div>}
+              {(phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching") && <RecruitmentOpening results={results} fakeout={fakeoutPreview} arriving={phase === "arriving"} revealing={phase === "fakeout"} submitted={phase === "dispatching"} paused={portraitBlocked} onOpen={() => setPhase(fakeoutPreview ? "fakeout" : "dispatching")} />}
+              {phase === "dispatching" && <div className="sim-dispatch" role="status"><div className="dispatch-orbit" aria-hidden="true" /><div className="dispatch-envelope"><img className="dispatch-card" src={asset(`ba-cards/${dispatchCard}`)} alt="" />{recruitmentSource === "ticket" && <GameIcon name="recruitment-10" className="dispatch-ticket" />}</div><strong>{t("sim.dispatch.heading")}</strong><small>{t("sim.dispatch.sub")}</small></div>}
               {phase === "envelopes" && <RevealGrid results={results} revealIndex={revealIndex} ready={revealReady} onNext={advanceReveal} />}
               {phase === "results" && <Results results={results} banner={selectedBanner} system={state.system} counterValue={state.system === "spark" ? state.points : charge} ticket={state.system === "charge" && results.length === 10 && state.tickets > 0} onConfirm={confirmResults} onRecruitAgain={() => recruit(results.length === 1 ? 1 : 10)} />}
             </dialog>}
@@ -529,16 +529,6 @@ export function Simulator() {
 
 function GameIcon({ name, className = "" }: { name: "pyroxene" | "recruitment-1" | "recruitment-10" | "recruitment-points" | "schale"; className?: string }) {
   return <img className={`ba-game-icon ${className}`} src={asset(`ba-icons/${name}.png`)} alt="" aria-hidden="true" />;
-}
-
-function RecruitmentAtmosphere({ arriving, submitted }: { arriving: boolean; submitted: boolean }) {
-  return <div className={`recruitment-atmosphere ${arriving ? "is-neutral" : "is-revealed"} ${submitted ? "is-authorized" : ""}`} aria-hidden="true">
-    <div className="recruitment-color-field" />
-    <div className="recruitment-trails">{Array.from({ length: 12 }, (_, index) => <b key={index} style={{ left: `${index * 9 - 8}%`, top: `${(index * 23) % 95}%`, animationDelay: `${-index * .37}s`, animationDuration: `${2.4 + index % 3 * .6}s` }} />)}</div>
-    <div className="recruitment-geometry">{Array.from({ length: 7 }, (_, index) => <span key={index} style={{ left: `${8 + index * 14}%`, top: `${12 + index % 3 * 30}%`, animationDelay: `${-index * .6}s` }} />)}</div>
-    <div className="recruitment-sparkle-field">{Array.from({ length: 30 }, (_, index) => <i key={index} style={{ left: `${4 + index * 37 % 92}%`, top: `${6 + index * 29 % 88}%`, width: `${6 + index % 4 * 3}px`, animationDelay: `${-index * .23}s`, animationDuration: `${1.7 + index % 5 * .31}s` }} />)}</div>
-    <div className="recruitment-purple-diamond" /><div className="recruitment-horizon" /><div className="recruitment-scene-flash" />
-  </div>;
 }
 
 function LandscapeGuard() {
@@ -619,42 +609,6 @@ function BannerPoolDialog({ banner, period, pool, onClose }: { banner: Banner; p
     <p className="sim-pool-source">{t("sim.pool.sourcePrefix")}<a href="https://bluearchive.wiki/wiki/Recruitment_(Gacha)" target="_blank" rel="noreferrer">{t("sim.pool.sourceLink")}</a>{t("sim.pool.sourceSuffix")}</p>
     <button className="sim-secondary sim-pool-close" onClick={onClose}>{t("sim.pool.close")}</button>
   </dialog>;
-}
-
-function RecruitmentContract({ results, fakeout, arrivalPeakMs, arriving, revealing, submitted, paused, onOpen }: { results: PullResult[]; fakeout: FakeoutPreview | null; arrivalPeakMs: number; arriving: boolean; revealing: boolean; submitted: boolean; paused: boolean; onOpen: () => void }) {
-  const [strokes, setStrokes] = useState<string[]>([]);
-  const [pendingOpen, setPendingOpen] = useState(false);
-  const signingDelay = useRef(650);
-  const openRef = useRef(onOpen);
-  openRef.current = onOpen;
-  useEffect(() => {
-    if (!pendingOpen || arriving || revealing || submitted || paused) return;
-    const start = performance.now();
-    const timer = window.setTimeout(() => { setPendingOpen(false); openRef.current(); }, signingDelay.current);
-    return () => {
-      window.clearTimeout(timer);
-      signingDelay.current = Math.max(0, signingDelay.current - (performance.now() - start));
-    };
-  }, [pendingOpen, arriving, revealing, submitted, paused]);
-  const signButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (!arriving && !revealing && !submitted) signButton.current?.focus(); }, [arriving, revealing, submitted]);
-  const maxRarity = Math.max(...results.map((result) => result.rarity));
-  const displayRarity = fakeout && !revealing && !submitted ? fakeout === "gold" ? 2 : 1 : maxRarity;
-  return <div className={`sim-contract ${arriving ? "is-arriving" : ""} ${revealing ? "is-revealing" : ""} ${submitted ? "is-submitted" : ""}`} style={{ "--request-arrival-duration": `${arrivalPeakMs}ms` } as CSSProperties} aria-busy={arriving || revealing}><div key={revealing ? "fakeout-aura" : "normal-aura"} className={`contract-aura max-rarity-${displayRarity}`} aria-hidden="true">{displayRarity >= 2 && Array.from({ length: displayRarity === 3 ? 8 : 4 }, (_, index) => <i key={index} style={{ animationDelay: `${(revealing ? FAKEOUT_REVEAL_DELAY_MS : 0) + index * 180}ms` }} />)}</div>
-    <div key={revealing ? "fakeout-impact" : "normal-impact"} className="contract-impact" aria-hidden="true"><span className="contract-impact-diamond" />{Array.from({ length: 8 }, (_, index) => <b key={index} style={{ "--impact-angle": `${index * 45 + 22.5}deg` } as CSSProperties} />)}</div>
-    <div className={`contract-paper max-rarity-${displayRarity}`}>
-    <div className="contract-watermark" aria-hidden="true"><GameIcon name="schale" /></div>
-    <div className="contract-authorization-seal" aria-hidden="true">S.C.H.A.L.E.<b>AUTHORIZED</b><span>RECRUITMENT REQUEST</span></div>
-    <div className="contract-document-head"><GameIcon name="schale" /><span>S.C.H.A.L.E.<small>Federal Investigation Club</small></span><span className="contract-stamp">CONFIDENTIAL</span></div>
-    <span className="sim-kicker">{t("sim.contract.kicker")}</span><strong>{t("sim.contract.heading")}</strong>
-    <div className="contract-document-lines" aria-hidden="true"><i /><i /><i /></div>
-    <div className="contract-request"><span>{t("sim.contract.requested")}</span><b>{results.length.toString().padStart(2, "0")}</b></div>
-    <small>{t("sim.contract.prompt")}</small>
-    <div className="contract-signature"><span>{t("sim.contract.signature")} <b>{arriving ? t("sim.contract.receiving") : <><Stars n={displayRarity} />{t("sim.contract.highest")}</>}</b></span><svg className="signature-pad" viewBox="0 0 320 100" aria-label={t("sim.contract.padAria")} onPointerDown={(event) => { if (arriving || revealing || submitted || paused || !event.isPrimary) return; setPendingOpen(false); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); setStrokes((previous) => [...previous, `M ${(event.clientX - rect.left) * 320 / rect.width} ${(event.clientY - rect.top) * 100 / rect.height}`]); }} onPointerMove={(event) => { if (arriving || revealing || submitted || paused || !event.currentTarget.hasPointerCapture(event.pointerId)) return; const rect = event.currentTarget.getBoundingClientRect(); const point = ` L ${(event.clientX - rect.left) * 320 / rect.width} ${(event.clientY - rect.top) * 100 / rect.height}`; setStrokes((previous) => previous.map((stroke, index) => index === previous.length - 1 ? stroke + point : stroke)); }} onPointerUp={(event) => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) return; event.currentTarget.releasePointerCapture(event.pointerId); if (arriving || revealing || submitted || paused) return; signingDelay.current = 650; setPendingOpen(true); }} onPointerCancel={() => setPendingOpen(false)}>
-      {!strokes.length && <text x="160" y="58" textAnchor="middle">{t("sim.contract.signHere")}</text>}{strokes.map((stroke, index) => <path key={index} d={stroke} />)}
-    </svg><button disabled={arriving || revealing || submitted || paused} className="sim-reset" onClick={() => { setPendingOpen(false); setStrokes([]); }}>{t("sim.contract.clear")}</button><small className="signature-hint" aria-live="polite">{pendingOpen ? t("sim.contract.authorizing") : revealing ? t("sim.contract.revealing") : t("sim.contract.signRelease")}</small></div>
-    <button ref={signButton} disabled={arriving || revealing || submitted} className="sim-primary" onClick={onOpen}>{arriving ? t("sim.contract.btn.receiving") : revealing ? t("sim.contract.btn.revealing") : submitted ? t("sim.contract.btn.authorized") : t("sim.contract.btn.signOpen")}</button>
-  </div></div>;
 }
 
 function Progress({ state, banner, charge }: { state: SimulatorState; banner: Banner; charge: number }) {
@@ -821,4 +775,3 @@ function formatPoolRate(rate: number) {
 function systemLabel(system: SimulatorSystem) {
   return t(system === "charge" ? "sim.mode.charge" : "sim.mode.spark");
 }
-
