@@ -223,6 +223,10 @@ a { color: var(--cyan); }
 .about-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding-bottom: 25px; border-bottom: 3px solid var(--accent); }
 .about-header > div { flex: 1; min-width: min(100%, 260px); }
 .about-header-tools { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 700px) {
+  .about-header { display: block; }
+  .about-header-tools { width: 100%; margin-top: 16px; justify-content: flex-start; }
+}
 .about-header .sim-kicker { display: block; margin-bottom: 8px; }
 .about-header h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); text-wrap: balance; }
 .about-header p { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
