@@ -12,6 +12,7 @@ export const ko: Record<keyof typeof en, string> = {
   "settings.theme.light": "라이트",
   "settings.theme.dark": "다크",
   "settings.theme.system": "시스템",
+  "app.loading": "불러오는 중…",
 
   "lang.en": "English",
   "lang.ja": "日本語",

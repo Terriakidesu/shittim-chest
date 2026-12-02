@@ -15,6 +15,8 @@ import { SiteNav } from "./components/SiteNav";
 import { PeriodPicker } from "./components/PeriodPicker";
 import { LanguageSwitch } from "./components/LanguageSwitch";
 import { periodOption } from "./periodPickerOptions";
+import "./recruitment.css";
+import "./recruitmentResults.css";
 import {
   activeCharge,
   bannerPoolKind,

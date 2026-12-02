@@ -12,6 +12,7 @@ export const ja: Record<keyof typeof en, string> = {
   "settings.theme.light": "ライト",
   "settings.theme.dark": "ダーク",
   "settings.theme.system": "システム",
+  "app.loading": "読み込み中…",
 
   "lang.en": "English",
   "lang.ja": "日本語",

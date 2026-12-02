@@ -17,6 +17,7 @@ export const en = {
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",
   "settings.theme.system": "System",
+  "app.loading": "Loading…",
 
   "lang.en": "English",
   "lang.ja": "日本語",

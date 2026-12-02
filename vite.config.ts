@@ -10,8 +10,8 @@ import react from "@vitejs/plugin-react";
 // have to be distinct documents or every shared link yields the same metadata.
 // Each entry sits flat at the root (not in a subdirectory) precisely so that
 // relative asset URLs keep resolving from any of them. They all load the same
-// main.tsx, and Rollup emits a single shared chunk, so the extra entries cost
-// three small HTML files and no duplicated JavaScript.
+// main.tsx, which selects a lazy route chunk after boot. The extra entries cost
+// three small HTML files while the page-specific JavaScript stays deferred.
 const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 
 export default defineConfig({

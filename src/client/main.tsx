@@ -1,17 +1,16 @@
-import React from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { App } from "./App";
-import { Home } from "./Home";
-import { Simulator } from "./Simulator";
-import { About } from "./About";
 import { SiteFooter } from "./components/SiteFooter";
 import { currentRoute, redirectLegacyHash } from "./route";
 import { applySeo } from "./seo";
+import { initializeLanguage, t, useLanguage } from "./i18n";
 import "./styles.css";
-import "./recruitment.css";
-import "./recruitmentResults.css";
 import { initializeTheme } from "./theme";
-import { initializeLanguage, useLanguage } from "./i18n";
+
+const App = lazy(() => import("./App").then(({ App }) => ({ default: App })));
+const Home = lazy(() => import("./Home").then(({ Home }) => ({ default: Home })));
+const Simulator = lazy(() => import("./Simulator").then(({ Simulator }) => ({ default: Simulator })));
+const About = lazy(() => import("./About").then(({ About }) => ({ default: About })));
 
 initializeTheme();
 initializeLanguage();
@@ -34,19 +33,25 @@ function Shell() {
   applySeo(route);
   const isHome = route === "/";
   return (
-    <React.StrictMode>
-      {isHome ? (
-        <Home />
-      ) : route === "/about" ? (
-        <About />
-      ) : route === "/simulator" ? (
-        <Simulator />
-      ) : (
-        <App />
-      )}
+    <StrictMode>
+      <Suspense fallback={<RouteLoading />}>
+        {isHome ? (
+          <Home />
+        ) : route === "/about" ? (
+          <About />
+        ) : route === "/simulator" ? (
+          <Simulator />
+        ) : (
+          <App />
+        )}
+      </Suspense>
       {!isHome && <SiteFooter />}
-    </React.StrictMode>
+    </StrictMode>
   );
+}
+
+function RouteLoading() {
+  return <div className="route-loading" role="status" aria-live="polite">{t("app.loading")}</div>;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<Shell />);
