@@ -1,9 +1,4 @@
 // Shared by visual animation and audio scheduling; values are milliseconds.
-// The reference animation spends a beat with Arona/Plana before the request
-// sheet arrives. These are deliberately separate from the extracted SFX peak:
-// the audio cue is a sound event, not the full on-screen scene duration.
-export const GACHA_MASCOT_SCENE_MS = 5_400;
-export const GACHA_REQUEST_HOLD_MS = 2_000;
 export const DISPATCH_DEPARTURE_MS = 240;
 export const RESULTS_SETTLE_MS = 180;
 export const CARD_SPREAD_MS = 1600;

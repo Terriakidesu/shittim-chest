@@ -18,16 +18,16 @@ WAV SHA-256 hashes, shipped MP3 hashes, and durations.
 
 | Original clip | Stage |
 | --- | --- |
-| UI_Gacha_Normal_02b | Arona/Plana recruitment opening and request-sheet cue |
-| UI_Gacha_Normal_04 | Request-sheet departure after the automatic signature; continues across envelope spread |
+| UI_Gacha_Normal_02b | Signing document appears |
+| UI_Gacha_Normal_04 | Paper departure after user confirmation; continues across envelope spread |
 | UI_Gacha_Result_R / SR / SSR | 1 / 2 / 3-star card face swap / impact |
 | UI_Gacha_Sqr_R / SR / SSR | New-student portrait entrance only |
 | UI_Gacha_Result1_01 / Result10_01 | Single / ten-pull result summary |
 
 Playback timing is adapted to the 2D simulator, not a claim of frame-exact
-reproduction of the original 3D sequence. The opening now mirrors the observed
-Arona/Plana scene, automatic request-sheet signature, and envelope departure;
-duplicates do not play portrait cues.
+reproduction of the original 3D sequence. The opening presents the observed
+Arona/Plana scene around the user-drawn request-sheet signature and envelope
+departure; duplicates do not play portrait cues.
 Post-arrival clips omit only their quiet lead-in (4% of the first channel's
 sample peak, with 5ms of pre-roll). The arrival waveform remains untouched.
 Card attacks and their effects share the halfway point of each symmetric flip;

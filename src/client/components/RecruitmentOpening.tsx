@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { asset } from "../api";
 import type { PullResult } from "../gachaRules";
-import { GACHA_MASCOT_SCENE_MS, GACHA_REQUEST_HOLD_MS } from "../recruitmentTiming";
 import { t, useLanguage } from "../i18n";
 
 type Mascot = "arona" | "plana" | "pair";
+type FakeoutPreview = "blue";
 
-function chooseMascot(maxRarity: number, fakeout: "blue" | "gold" | null): Mascot {
+function chooseMascot(maxRarity: number, fakeout: FakeoutPreview | null): Mascot {
   const roll = Math.random();
   // Arc 2 allows either helper to appear on an ordinary pull. The paired
   // appearance is reserved for a genuine purple signal, so a fake-out still
@@ -18,6 +18,7 @@ function chooseMascot(maxRarity: number, fakeout: "blue" | "gold" | null): Masco
 export function RecruitmentOpening({
   results,
   fakeout,
+  arrivalMs,
   arriving,
   revealing,
   submitted,
@@ -25,7 +26,8 @@ export function RecruitmentOpening({
   onOpen,
 }: {
   results: PullResult[];
-  fakeout: "blue" | "gold" | null;
+  fakeout: FakeoutPreview | null;
+  arrivalMs: number;
   arriving: boolean;
   revealing: boolean;
   submitted: boolean;
@@ -38,17 +40,23 @@ export function RecruitmentOpening({
   openRef.current = onOpen;
 
   const maxRarity = Math.max(...results.map((result) => result.rarity));
-  const displayRarity = fakeout && !revealing && !submitted ? fakeout === "gold" ? 2 : 1 : maxRarity;
+  // The opening signal intentionally has only blue and purple variants. SR
+  // remains part of the actual pool and result reveal; it just does not get a
+  // separate gold treatment before the envelopes open.
+  const displayRarity = revealing || submitted || (!fakeout && maxRarity === 3) ? 3 : 1;
   const ready = !arriving && !revealing && !submitted && !paused;
   const [mascot] = useState(() => chooseMascot(maxRarity, fakeout));
+  const [strokes, setStrokes] = useState<string[]>([]);
 
   useEffect(() => {
     if (!ready) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => openRef.current(), reducedMotion ? 0 : GACHA_REQUEST_HOLD_MS);
     continueRef.current?.focus({ preventScroll: true });
-    return () => window.clearTimeout(timer);
   }, [ready]);
+
+  function submit() {
+    if (!ready) return;
+    openRef.current();
+  }
 
   const className = [
     "gacha-opening",
@@ -72,8 +80,7 @@ export function RecruitmentOpening({
   return <section
     className={className}
     style={{
-      "--gacha-mascot-duration": `${GACHA_MASCOT_SCENE_MS}ms`,
-      "--gacha-request-delay": `${GACHA_REQUEST_HOLD_MS}ms`,
+      "--gacha-mascot-duration": `${arrivalMs}ms`,
     } as CSSProperties}
     aria-busy={!ready}
   >
@@ -93,12 +100,39 @@ export function RecruitmentOpening({
       {(mascot === "plana" || mascot === "pair") && <img className="gacha-mascot-plana" src={asset("ba-lobby/plana.png")} alt="" />}
     </div>
 
-    <div className="gacha-request-sheet" aria-hidden="true">
+    <div className="gacha-request-sheet">
       <div className="gacha-sheet-heading"><strong>S.C.H.A.L.E.</strong><span>{t("sim.contract.kicker")}</span><b>{cardCount}</b></div>
       <div className="gacha-sheet-target"><i /><span>RECRUITMENT</span></div>
       <div className="gacha-sheet-lines"><i /><i /><i /><i /></div>
       <div className="gacha-sheet-request"><span>{t("sim.contract.requested")}</span><strong>{cardCount}</strong></div>
-      <div className="gacha-sheet-signature"><span>{t("sim.contract.signature")}</span><svg viewBox="0 0 240 72"><path d="M9 49 C25 17 28 58 43 40 S62 31 69 50 C78 69 94 26 106 39 S120 55 130 34 C138 18 139 64 153 45 S174 26 180 45 C186 64 207 35 230 20" /></svg></div>
+      <div className="gacha-sheet-signature">
+        <span>{t("sim.contract.signature")}</span>
+        <svg
+          className="gacha-signature-pad"
+          viewBox="0 0 240 72"
+          aria-label={t("sim.contract.padAria")}
+          onPointerDown={(event) => {
+            if (!ready || !event.isPrimary) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const rect = event.currentTarget.getBoundingClientRect();
+            setStrokes((previous) => [...previous, `M ${(event.clientX - rect.left) * 240 / rect.width} ${(event.clientY - rect.top) * 72 / rect.height}`]);
+          }}
+          onPointerMove={(event) => {
+            if (!ready || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const point = ` L ${(event.clientX - rect.left) * 240 / rect.width} ${(event.clientY - rect.top) * 72 / rect.height}`;
+            setStrokes((previous) => previous.map((stroke, index) => index === previous.length - 1 ? stroke + point : stroke));
+          }}
+          onPointerUp={(event) => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }}
+        >
+          {!strokes.length && <text x="120" y="45" textAnchor="middle">{t("sim.contract.signHere")}</text>}
+          {strokes.map((stroke, index) => <path key={index} d={stroke} />)}
+        </svg>
+        <button type="button" className="gacha-signature-clear sim-reset" disabled={!ready || !strokes.length} onClick={() => setStrokes([])}>{t("sim.contract.clear")}</button>
+      </div>
       <small>{t("sim.contract.prompt")}</small>
       <div className="gacha-sheet-footer">FEDERAL INVESTIGATION CLUB · S.C.H.A.L.E.</div>
     </div>
@@ -107,6 +141,6 @@ export function RecruitmentOpening({
       <span className="sim-kicker">{t("sim.contract.heading")}</span>
       <strong>{status}</strong>
     </div>
-    <button ref={continueRef} className="gacha-opening-continue" disabled={!ready} onClick={() => openRef.current()}>{ready ? t("sim.contract.btn.signOpen") : status}</button>
+    <button ref={continueRef} type="button" className="gacha-opening-continue" disabled={!ready} onClick={submit}>{ready ? t("sim.contract.btn.signOpen") : status}</button>
   </section>;
 }

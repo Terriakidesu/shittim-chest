@@ -5,7 +5,7 @@ import { readSelection, saveSelection } from "./simulatorSelection";
 import { IconClose, IconRotate, IconSound, IconStar, Stars } from "./components/icons";
 import { query } from "./route";
 import { REQUEST_REVEAL_PEAK_MS, useRecruitmentAudio, type RecruitmentPlayback, type RecruitmentSound } from "./recruitmentAudio";
-import { CARD_FLIP_MS, CARD_SPREAD_MS, DISPATCH_DEPARTURE_MS, GACHA_MASCOT_SCENE_MS, RESULTS_SETTLE_MS, cardImpactMs, portraitEntranceMs } from "./recruitmentTiming";
+import { CARD_FLIP_MS, CARD_SPREAD_MS, DISPATCH_DEPARTURE_MS, RESULTS_SETTLE_MS, cardImpactMs, portraitEntranceMs } from "./recruitmentTiming";
 import { bannerNames, getLanguage, localeFor, studentName, t, translateModelString, useLanguage } from "./i18n";
 import { StudentIntroduction } from "./components/StudentIntroduction";
 import { RecruitmentOpening } from "./components/RecruitmentOpening";
@@ -42,7 +42,7 @@ import {
 
 type Mode = "historical" | SimulatorSystem;
 type Phase = "idle" | "arriving" | "signing" | "fakeout" | "dispatching" | "envelopes" | "results";
-type FakeoutPreview = "blue" | "gold";
+type FakeoutPreview = "blue";
 const SIMULATOR_STORAGE_VERSION = 4;
 const FAKEOUT_CHANCE = 0.1;
 const FAKEOUT_REVEAL_MS = 950;
@@ -50,7 +50,7 @@ const PORTRAIT_TOUCH_QUERY = "(orientation: portrait) and (hover: none) and (poi
 
 function rollFakeoutPreview(results: PullResult[]): FakeoutPreview | null {
   if (!results.some((result) => result.rarity === 3) || Math.random() >= FAKEOUT_CHANCE) return null;
-  return Math.random() < 0.5 ? "blue" : "gold";
+  return "blue";
 }
 
 export function Simulator() {
@@ -85,6 +85,7 @@ export function Simulator() {
   const cueTimeline = useRef({ scene: "", elapsed: 0, played: new Set<string>() });
   const arrivalPlayback = useRef<RecruitmentPlayback | undefined>(undefined);
   const arrivalElapsed = useRef(0);
+  const [arrivalPeakMs, setArrivalPeakMs] = useState(REQUEST_REVEAL_PEAK_MS);
 
   useEffect(() => {
     const scene = `${phase}:${revealIndex}`;
@@ -93,6 +94,7 @@ export function Simulator() {
     if (phase === "idle") stopSound();
     else if (phase === "arriving") {
       arrivalPlayback.current = playSound("UI_Gacha_Normal_02b");
+      setArrivalPeakMs(arrivalPlayback.current?.peakMs ?? REQUEST_REVEAL_PEAK_MS);
     }
   }, [phase, revealIndex, results, playSound, stopSound]);
 
@@ -109,7 +111,7 @@ export function Simulator() {
       arrivalElapsed.current = audioElapsed != null ? audioElapsed : arrivalElapsed.current + now - lastTick;
       lastTick = now;
       const audioPeak = playback?.peakMs ?? REQUEST_REVEAL_PEAK_MS;
-      const sceneDuration = reducedMotion ? 0 : Math.max(audioPeak, GACHA_MASCOT_SCENE_MS);
+      const sceneDuration = reducedMotion ? 0 : audioPeak;
       if (arrivalElapsed.current >= sceneDuration) setPhase("signing");
       else frame = window.requestAnimationFrame(tick);
     };
@@ -340,6 +342,7 @@ export function Simulator() {
       setError(null);
       arrivalElapsed.current = 0;
       arrivalPlayback.current = undefined;
+      setArrivalPeakMs(REQUEST_REVEAL_PEAK_MS);
       setPhase("arriving");
     } catch (e) {
       setError(String(e));
@@ -426,8 +429,11 @@ export function Simulator() {
   // the state for display/auditing, but allow the simulated ticket to be used.
   const ticketExpired = false;
   const resultRarity = Math.max(1, ...results.map((result) => result.rarity));
-  const fakeoutVisible = !!fakeoutPreview && (phase === "arriving" || phase === "signing");
-  const stageRarity = fakeoutVisible ? fakeoutPreview === "gold" ? 2 : 1 : resultRarity;
+  // The opening has only the blue and purple signals. SR remains fully present
+  // in the pull pool, card reveal, result effects, and audio; it simply does
+  // not get a separate gold starting animation.
+  const openingRarity = resultRarity === 3 ? 3 : 1;
+  const stageRarity = phase === "envelopes" || phase === "results" ? resultRarity : openingRarity;
   const fakeoutStageClass = fakeoutPreview && (phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching")
     ? `fakeout-preview-${fakeoutPreview}${phase === "fakeout" ? " fakeout-revealing" : phase === "dispatching" ? " fakeout-revealed" : ""}`
     : "";
@@ -509,7 +515,7 @@ export function Simulator() {
                 <button className="sim-sound-toggle sim-secondary" aria-label={muted ? t("sim.soundOn") : t("sim.soundOff")} title={muted ? t("sim.soundOn") : t("sim.soundOff")} aria-pressed={!muted} onClick={toggleSound}><IconSound muted={muted} /></button>
                 <FullscreenButton className="sim-sound-toggle sim-secondary" landscape />
               </div>
-              {(phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching") && <RecruitmentOpening results={results} fakeout={fakeoutPreview} arriving={phase === "arriving"} revealing={phase === "fakeout"} submitted={phase === "dispatching"} paused={portraitBlocked} onOpen={() => setPhase(fakeoutPreview ? "fakeout" : "dispatching")} />}
+              {(phase === "arriving" || phase === "signing" || phase === "fakeout" || phase === "dispatching") && <RecruitmentOpening results={results} fakeout={fakeoutPreview} arrivalMs={arrivalPeakMs} arriving={phase === "arriving"} revealing={phase === "fakeout"} submitted={phase === "dispatching"} paused={portraitBlocked} onOpen={() => setPhase(fakeoutPreview ? "fakeout" : "dispatching")} />}
               {phase === "dispatching" && <div className="sim-dispatch" role="status"><div className="dispatch-orbit" aria-hidden="true" /><div className="dispatch-envelope"><img className="dispatch-card" src={asset(`ba-cards/${dispatchCard}`)} alt="" />{recruitmentSource === "ticket" && <GameIcon name="recruitment-10" className="dispatch-ticket" />}</div><strong>{t("sim.dispatch.heading")}</strong><small>{t("sim.dispatch.sub")}</small></div>}
               {phase === "envelopes" && <RevealGrid results={results} revealIndex={revealIndex} ready={revealReady} onNext={advanceReveal} />}
               {phase === "results" && <Results results={results} banner={selectedBanner} system={state.system} counterValue={state.system === "spark" ? state.points : charge} ticket={state.system === "charge" && results.length === 10 && state.tickets > 0} onConfirm={confirmResults} onRecruitAgain={() => recruit(results.length === 1 ? 1 : 10)} />}

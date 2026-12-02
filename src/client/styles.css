@@ -529,7 +529,6 @@ a { color: var(--cyan); }
 /* A rare 3★ result can intentionally arrive wearing a lower-rarity colour.
    The result was already resolved; this only controls the signing preview. */
 .sim-stage.fakeout-preview-blue:not(.fakeout-revealing):not(.fakeout-revealed) { --authorization-color: #42b9ef; }
-.sim-stage.fakeout-preview-gold:not(.fakeout-revealing):not(.fakeout-revealed) { --authorization-color: var(--gold); }
 .sim-stage.fakeout-revealing, .sim-stage.fakeout-revealed { --authorization-color: #b977e8; }
 .sim-contract { display: grid; place-items: center; position: relative; isolation: isolate; min-height: 440px; padding-top: 25px; }
 .contract-paper { display: flex; position: relative; z-index: 1; flex-direction: column; align-items: center; gap: 12px; width: min(390px, 95%); padding: 24px; border: 1px solid var(--line); border-top: 7px solid var(--cyan); background: var(--surface); box-shadow: 8px 8px 0 var(--cyan-soft), 0 12px 35px #00000018; text-align: center; animation: sim-paper-in .65s cubic-bezier(.2,.8,.2,1) both; }
@@ -856,7 +855,7 @@ dialog.sim-stage:has(.sim-contract) { overflow: clip; }
 .sim-stage.fakeout-revealing .recruitment-horizon { animation-delay: 160ms, 810ms; }
 .recruitment-horizon::after { content: ""; position: absolute; inset: 12%; border: 1px solid color-mix(in srgb, var(--authorization-color) 35%, transparent); animation: sim-scene-diamond-inner 8s ease-in-out infinite; }
 .recruitment-purple-diamond { display: none; position: absolute; left: 50%; top: 50%; width: min(100dvh, 80vw); aspect-ratio: 1; translate: -50% -50%; rotate: 45deg; border: clamp(20px, 4.8dvh, 60px) solid var(--authorization-color); }
-.preview-rarity-3:not(.fakeout-preview-blue):not(.fakeout-preview-gold) .recruitment-atmosphere.is-revealed .recruitment-purple-diamond,
+.preview-rarity-3:not(.fakeout-preview-blue) .recruitment-atmosphere.is-revealed .recruitment-purple-diamond,
 .fakeout-revealing .recruitment-atmosphere .recruitment-purple-diamond,
 .fakeout-revealed .recruitment-atmosphere .recruitment-purple-diamond { display: block; animation: sim-purple-diamond-arrive .65s cubic-bezier(.1, .8, .2, 1) both, sim-scene-diamond-drift 6s .65s ease-in-out infinite; }
 .fakeout-revealing .recruitment-purple-diamond { animation-delay: 160ms, 810ms; }
