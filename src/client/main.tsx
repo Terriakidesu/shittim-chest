@@ -5,6 +5,8 @@ import { currentRoute, redirectLegacyHash } from "./route";
 import { applySeo } from "./seo";
 import { initializeLanguage, t, useLanguage } from "./i18n";
 import "./styles.css";
+import "./recruitment.css";
+import "./recruitmentResults.css";
 import { initializeTheme } from "./theme";
 
 const App = lazy(() => import("./App").then(({ App }) => ({ default: App })));
