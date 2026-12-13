@@ -5,30 +5,30 @@
   "dueForRefresh": false,
   "refreshIntervalDays": 7,
   "dataAgeDays": 0,
-  "exportedAtMs": 1796740627951,
+  "exportedAtMs": 1797204007649,
   "sources": [
     {
       "key": "bluearchive.wiki",
       "label": "Blue Archive Wiki",
-      "fetchedAtMs": 1796740611934,
+      "fetchedAtMs": 1797203992170,
       "lastModified": "Sun, 05 Oct 2025 02:27:12 GMT"
     },
     {
       "key": "schaledb.com",
       "label": "SchaleDB",
-      "fetchedAtMs": 1796740608347,
+      "fetchedAtMs": 1797203989207,
       "lastModified": null
     },
     {
       "key": "bluearchive.wiki/clubs",
       "label": "Blue Archive Wiki — student clubs",
-      "fetchedAtMs": 1796740617556,
+      "fetchedAtMs": 1797203997610,
       "lastModified": null
     }
   ],
   "model": {
     "currentLagDays": 104,
-    "jpBatches": 208,
+    "jpBatches": 209,
     "glBatches": 182,
     "absorption": 1.0625,
     "residual": 0.3834824944236852,
@@ -36,16 +36,16 @@
     "frontierGlBatch": 181,
     "medianIntervalDays": 7,
     "matches": {
-      "total": 540,
+      "total": 545,
       "code": 508,
       "rerunOrdinal": 3,
       "character": 0,
-      "unmatched": 29
+      "unmatched": 34
     },
-    "inFlight": 26,
+    "inFlight": 31,
     "unresolved": 1,
     "scheduled": 0,
-    "calibrationRecords": 3546,
+    "calibrationRecords": 3495,
     "preferredWeekdays": [
       2
     ]
